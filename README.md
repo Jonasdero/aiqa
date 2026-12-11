@@ -18,7 +18,7 @@ exists when the task needs one. aiqa is one Bun + TypeScript CLI with a SQLite s
 REST API and an MCP server. It has no runtime dependencies.
 
 ```mermaid
-flowchart LR
+flowchart TB
   human["You: file a task"] --> agent["Agent: implement and verify"]
   agent --> test["You: manual test"]
   test -- fail --> agent
@@ -95,7 +95,7 @@ Without `bun link`, run `bun src/cli.ts <command>` from the checkout.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   cli["aiqa CLI"] --> core["Core commands"]
   ui["Web UI"] --> server["aiqa serve"]
   mcpc["MCP client"] --> mcp["aiqa mcp (stdio)"]

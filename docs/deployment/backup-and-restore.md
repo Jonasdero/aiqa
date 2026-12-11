@@ -3,7 +3,7 @@
 AIQA's authoritative SQLite store lives under `AIQA_HOME` (default `~/.aiqa`). Stop writers before a restore.
 
 ```mermaid
-flowchart LR
+flowchart TB
   live[("aiqa.sqlite + WAL")] -- "VACUUM INTO" --> backup[("Self-contained backup")]
   backup --> check{"Integrity ok, foreign keys clean, list matches?"}
   check -- yes --> restore["Stop writers, copy over aiqa.sqlite, start"]

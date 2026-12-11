@@ -133,7 +133,7 @@ misleading error, missing setup steps. Agents and people log papercuts so that t
 fixed later.
 
 ```mermaid
-flowchart LR
+flowchart TB
   hit["Friction happens"] --> add["aiqa papercut add"]
   add --> open["Open papercut"]
   open --> digest["aiqa papercut digest"]

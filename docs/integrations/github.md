@@ -39,7 +39,7 @@ refuses `aiqa github`.
 ## What moves where
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph aiqa
     task["Open task"]
   end

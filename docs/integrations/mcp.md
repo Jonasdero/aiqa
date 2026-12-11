@@ -4,7 +4,7 @@
 runtime dependency or MCP SDK.
 
 ```mermaid
-flowchart LR
+flowchart TB
   client["MCP client, for example Claude Code"] -- "JSON-RPC over stdio" --> mcp["aiqa mcp"]
   mcp -- "AIQA_URL unset: in-process" --> local[("Local workspace")]
   mcp -- "AIQA_URL set: HTTPS + token" --> server["aiqa serve --mode service"]
