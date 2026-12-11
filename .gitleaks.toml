@@ -1,0 +1,15 @@
+# Default gitleaks rules plus allowlists for synthetic secrets that redaction tests need.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Redaction test fixtures: every secret in these files is synthetic"
+paths = [
+  '''(^|/)test/phase16-secret-redaction\.test\.ts$''',
+  '''(^|/)test/link-external-id-wire\.test\.ts$''',
+]
+
+[[allowlists]]
+description = "Idempotency keys are request identifiers, not secrets"
+regexTarget = "line"
+regexes = ['''"Idempotency-Key": "[a-z0-9-]+"''']

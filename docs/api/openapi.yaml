@@ -1,0 +1,269 @@
+openapi: 3.1.0
+info:
+  title: AIQA versioned API
+  version: v1
+  description: Versioned remote API. Cursor values are monotonic task seq/event rowid values; limit is capped at 100. Projects, principals, per-task links, and per-task reviews are capped at 100; truncated collections report `cap` plus `truncated` only when truncation occurs. In service mode, every state-changing request must include a `Content-Length` header; a missing header is rejected with HTTP 411 (`Content-Length required`).
+servers:
+  - url: /
+security:
+  - bearerPAT: []
+  - sessionCookie: []
+paths:
+  /api/v1/health:
+    get:
+      x-aiqa-route-name: GET /api/v1/health
+      x-aiqa-required-scope: null
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200]
+      responses: {"200": {$ref: '#/components/responses/Health'}}
+  /api/v1/whoami:
+    get:
+      x-aiqa-route-name: GET /api/v1/whoami
+      x-aiqa-required-scope: null
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200]
+      responses: {"200": {$ref: '#/components/responses/WhoAmI'}}
+  /api/v1/tasks:
+    get:
+      x-aiqa-route-name: GET /api/v1/tasks
+      x-aiqa-required-scope: task:read
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200, 400, 403, 500]
+      parameters: [{$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {name: status, in: query, schema: {type: string}}, {name: project, in: query, schema: {type: string}}]
+      responses: {"200": {$ref: '#/components/responses/TaskPage'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}}
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks
+      x-aiqa-required-scope: task:create
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 201, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/TaskCreate'}
+      responses: {"200": {$ref: '#/components/responses/TaskCreated'}, "201": {$ref: '#/components/responses/TaskCreated'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}:
+    parameters: [{$ref: '#/components/parameters/TaskId'}]
+    get:
+      x-aiqa-route-name: GET /api/v1/tasks/:id
+      x-aiqa-required-scope: task:read
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200, 400, 403, 404, 500]
+      responses: {"200": {$ref: '#/components/responses/TaskDetail'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}}
+    patch:
+      x-aiqa-route-name: PATCH /api/v1/tasks/:id
+      x-aiqa-required-scope: task:update
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/TaskPatch'}
+      responses: {"200": {$ref: '#/components/responses/TaskDetail'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}/move:
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks/:id/move
+      x-aiqa-required-scope: task:transition
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/Transition'}
+      responses: {"200": {$ref: '#/components/responses/Ok'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}/transition:
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks/:id/transition
+      x-aiqa-required-scope: task:transition
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/Transition'}
+      responses: {"200": {$ref: '#/components/responses/Ok'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}/claim:
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks/:id/claim
+      x-aiqa-required-scope: lease:claim
+      x-aiqa-idempotency: required
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/LeaseClaim'}
+      responses: {"200": {$ref: '#/components/responses/LeaseClaimed'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}/comments:
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks/:id/comments
+      x-aiqa-required-scope: task:update
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/Comment'}
+      responses: {"200": {$ref: '#/components/responses/Ok'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}/evidence:
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks/:id/evidence
+      x-aiqa-required-scope: evidence:write
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [201, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {required: true, content: {image/png: {schema: {type: string, format: binary}}}}
+      responses: {"201": {$ref: '#/components/responses/Ok'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}/verifications:
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks/:id/verifications
+      x-aiqa-required-scope: verification:write
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [201, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/Verification'}
+      responses: {"201": {$ref: '#/components/responses/VerificationCreated'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}/reviews:
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks/:id/reviews
+      x-aiqa-required-scope: review:submit
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/Review'}
+      responses: {"200": {$ref: '#/components/responses/Review'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+    get:
+      x-aiqa-route-name: GET /api/v1/tasks/:id/reviews
+      x-aiqa-required-scope: task:read
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200, 403, 404, 500]
+      responses: {"200": {$ref: '#/components/responses/Reviews'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}/complete:
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks/:id/complete
+      x-aiqa-required-scope: task:transition
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      responses: {"200": {$ref: '#/components/responses/Ok'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tasks/{id}/links:
+    post:
+      x-aiqa-route-name: POST /api/v1/tasks/:id/links
+      x-aiqa-required-scope: task:update
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/Link'}
+      responses: {"200": {$ref: '#/components/responses/Link'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+    get:
+      x-aiqa-route-name: GET /api/v1/tasks/:id/links
+      x-aiqa-required-scope: task:read
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200, 403, 404, 500]
+      responses: {"200": {$ref: '#/components/responses/Links'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}}
+    delete:
+      x-aiqa-route-name: DELETE /api/v1/tasks/:id/links
+      x-aiqa-required-scope: task:update
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/LinkIdentity'}
+      responses: {"200": {$ref: '#/components/responses/Link'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/leases/{id}/heartbeat:
+    post:
+      x-aiqa-route-name: POST /api/v1/leases/:id/heartbeat
+      x-aiqa-required-scope: lease:heartbeat
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500]
+      requestBody: {$ref: '#/components/requestBodies/LeaseAction'}
+      responses: {"200": {$ref: '#/components/responses/Lease'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}}
+  /api/v1/leases/{id}/release:
+    post:
+      x-aiqa-route-name: POST /api/v1/leases/:id/release
+      x-aiqa-required-scope: lease:heartbeat
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/LeaseAction'}
+      responses: {"200": {$ref: '#/components/responses/Lease'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/leases/{id}/abandon:
+    post:
+      x-aiqa-route-name: POST /api/v1/leases/:id/abandon
+      x-aiqa-required-scope: lease:heartbeat
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/LeaseAbandon'}
+      responses: {"200": {$ref: '#/components/responses/Lease'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/leases/{id}/force-release:
+    post:
+      x-aiqa-route-name: POST /api/v1/leases/:id/force-release
+      x-aiqa-required-scope: admin:policies
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/ForceRelease'}
+      responses: {"200": {$ref: '#/components/responses/Lease'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/events:
+    get:
+      x-aiqa-route-name: GET /api/v1/events
+      x-aiqa-required-scope: task:read
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200, 400, 403, 500]
+      parameters: [{$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {name: order, in: query, description: 'asc (default) lists oldest first. desc lists newest first, and the cursor continues toward older events.', schema: {type: string, enum: [asc, desc], default: asc}}]
+      responses: {"200": {$ref: '#/components/responses/EventPage'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}}
+  /api/v1/projects:
+    get:
+      x-aiqa-route-name: GET /api/v1/projects
+      x-aiqa-required-scope: project:read
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200, 403, 500]
+      responses: {"200": {$ref: '#/components/responses/Projects'}, "403": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}}
+  /api/v1/principals:
+    get:
+      x-aiqa-route-name: GET /api/v1/principals
+      x-aiqa-required-scope: admin:principals
+      x-aiqa-idempotency: off
+      x-aiqa-response-statuses: [200, 403, 500]
+      responses: {"200": {$ref: '#/components/responses/Principals'}, "403": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}}
+    post:
+      x-aiqa-route-name: POST /api/v1/principals
+      x-aiqa-required-scope: admin:principals
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [201, 400, 403, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/Principal'}
+      responses: {"201": {$ref: '#/components/responses/Principal'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/principals/{id}/tokens:
+    post:
+      x-aiqa-route-name: POST /api/v1/principals/:id/tokens
+      x-aiqa-required-scope: admin:tokens
+      x-aiqa-idempotency: required
+      x-aiqa-response-statuses: [201, 400, 403, 404, 409, 411, 500, 503]
+      requestBody: {$ref: '#/components/requestBodies/TokenMint'}
+      responses: {"201": {$ref: '#/components/responses/TokenMinted'}, "400": {$ref: '#/components/responses/Error'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+  /api/v1/tokens/{id}/revoke:
+    post:
+      x-aiqa-route-name: POST /api/v1/tokens/:id/revoke
+      x-aiqa-required-scope: admin:tokens
+      x-aiqa-idempotency: optional
+      x-aiqa-response-statuses: [200, 403, 404, 409, 411, 500, 503]
+      responses: {"200": {$ref: '#/components/responses/TokenRevoked'}, "403": {$ref: '#/components/responses/Error'}, "404": {$ref: '#/components/responses/Error'}, "409": {$ref: '#/components/responses/Error'}, "411": {$ref: '#/components/responses/Error'}, "500": {$ref: '#/components/responses/Error'}, "503": {$ref: '#/components/responses/Error'}}
+components:
+  securitySchemes:
+    bearerPAT: {type: http, scheme: bearer, bearerFormat: PAT}
+    sessionCookie: {type: apiKey, in: cookie, name: aiqa_session}
+  parameters:
+    TaskId: {name: id, in: path, required: true, schema: {type: string, pattern: '^QA-\\d{4,}$'}}
+    Cursor: {name: cursor, in: query, schema: {type: string, pattern: '^\\d+$'}}
+    Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+  requestBodies:
+    TaskCreate: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TaskCreate'}}}}
+    TaskPatch: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TaskPatch'}}}}
+    Transition: {required: true, content: {application/json: {schema: {type: object, required: [status], properties: {status: {type: string}, expectedVersion: {type: integer}, leaseToken: {type: string}, force: {type: boolean}}}}}}
+    LeaseClaim: {content: {application/json: {schema: {type: object, properties: {ttlMs: {type: integer}}}}}}
+    LeaseAction: {required: true, content: {application/json: {schema: {type: object, required: [leaseToken], properties: {leaseToken: {type: string}, ttlMs: {type: integer}}}}}}
+    LeaseAbandon: {required: true, content: {application/json: {schema: {type: object, required: [leaseToken], properties: {leaseToken: {type: string}, reason: {type: string}}}}}}
+    ForceRelease: {required: true, content: {application/json: {schema: {type: object, required: [reason], properties: {reason: {type: string}}}}}}
+    Comment: {required: true, content: {application/json: {schema: {type: object, required: [text], properties: {text: {type: string}}}}}}
+    Verification: {required: true, content: {application/json: {schema: {type: object, required: [command, exitCode], properties: {command: {type: string}, exitCode: {type: integer}, output: {type: string}, commitHash: {type: string}}}}}}
+    Review: {required: true, content: {application/json: {schema: {type: object, required: [verdict], properties: {verdict: {type: string, enum: [approved, changes_requested, rejected]}, findings: {type: string}}}}}}
+    Link: {required: true, content: {application/json: {schema: {type: object, required: [system, relation, externalId], properties: {system: {type: string}, relation: {type: string}, externalId: {type: string}, url: {type: string}, metadata: {type: string}}}}}}
+    LinkIdentity: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LinkIdentity'}}}}
+    Principal: {required: true, content: {application/json: {schema: {type: object, required: [name, type], properties: {name: {type: string}, type: {type: string, enum: [human, agent, service]}}}}}}
+    TokenMint: {required: true, content: {application/json: {schema: {type: object, required: [scopes, zones, expiresAt], properties: {scopes: {type: array, items: {type: string}}, zones: {type: array, items: {type: string}}, expiresAt: {type: string, format: date-time}}}}}}
+  schemas:
+    TaskCreate: {type: object, required: [type, project, title, description], properties: {type: {type: string}, project: {type: string}, title: {type: string}, description: {type: string}, risk: {type: string}, zone: {type: string}, regressionRequired: {type: boolean}, parentId: {type: string}, role: {type: string}, dupReuse: {type: string, description: "Append title and description as a comment on this task instead of creating one (200, reused true). Needs task:update."}, dupRelated: {type: string, description: "Create the task linked as related. Needs task:update."}, dupNew: {type: boolean}, dupDismiss: {type: boolean}, dupCheck: {type: string, enum: [review]}, noDupCheck: {type: boolean}}, description: "A medium/high-similarity open task refuses creation with 409 code duplicate_candidates and a candidates array unless dupReuse, dupRelated, dupNew, dupDismiss or noDupCheck is set."}
+    TaskPatch: {type: object, description: "repo, branch, commit, pr, linear_id and github_issue: a string sets the field; null or an empty string clears it.", properties: {status: {type: string}, project: {type: string}, repo: {type: [string, "null"]}, branch: {type: [string, "null"]}, commit: {type: [string, "null"]}, pr: {type: [string, "null"]}, linear_id: {type: [string, "null"]}, github_issue: {type: [string, "null"]}, risk: {type: string}, priority: {type: integer}, body: {type: string}, expectedVersion: {type: integer}}}
+    LinkIdentity: {type: object, required: [system, relation, externalId], properties: {system: {type: string}, relation: {type: string}, externalId: {type: string}}}
+    Error: {type: object, required: [error], properties: {error: {type: string}, code: {type: string}, requestId: {type: string}}}
+  responses:
+    Ok: {description: Success, content: {application/json: {schema: {type: object}}}}
+    Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    Health: {description: Health, content: {application/json: {schema: {type: object, required: [ok], properties: {ok: {type: boolean}, version: {type: string}}}}}}
+    WhoAmI: {description: Identity, content: {application/json: {schema: {type: object}}}}
+    TaskPage: {description: Page of tasks, content: {application/json: {schema: {type: object, required: [tasks, nextCursor, limit, cap]}}}}
+    TaskDetail: {description: Task detail, content: {application/json: {schema: {type: object}}}}
+    TaskCreated: {description: Created task, content: {application/json: {schema: {type: object, required: [id]}}}}
+    EventPage: {description: Page of events, content: {application/json: {schema: {type: object, required: [events, nextCursor, limit, cap]}}}}
+    Projects: {description: Projects capped at 100; cap and truncated are returned only when truncation occurs, content: {application/json: {schema: {type: object, required: [projects]}}}}
+    Principals: {description: Principals without token material, capped at 100; cap and truncated are returned only when truncation occurs, content: {application/json: {schema: {type: object, required: [principals]}}}}
+    Principal: {description: Principal, content: {application/json: {schema: {type: object}}}}
+    TokenMinted: {description: Fresh mint responses return the raw aiqa_pat_ token exactly once; replays return metadata with secretShownOnce and never return token material, content: {application/json: {schema: {type: object, required: [id, principalId, scopes, zones, expiresAt, createdAt], properties: {token: {type: string, pattern: '^aiqa_pat_'}, secretShownOnce: {type: boolean}}}}}}
+    TokenRevoked: {description: Revoked token, content: {application/json: {schema: {type: object}}}}
+    LeaseClaimed: {description: Lease with one-time raw lease token, content: {application/json: {schema: {type: object}}}}
+    Lease: {description: Lease metadata without token material, content: {application/json: {schema: {type: object}}}}
+    Review: {description: Review, content: {application/json: {schema: {type: object}}}}
+    Reviews: {description: Reviews capped at 100; cap and truncated are returned only when truncation occurs, content: {application/json: {schema: {type: object, required: [reviews]}}}}
+    Link: {description: Link, content: {application/json: {schema: {type: object}}}}
+    Links: {description: Links capped at 100; cap and truncated are returned only when truncation occurs, content: {application/json: {schema: {type: object, required: [links]}}}}

@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+.codex-impl-run*.log
+.codex-fix-run*.log
+.claudej-*.log
+.fable-review*.log
+
+# Playwright MCP + verification screenshots (scratch)
+.playwright-mcp/
+/newtask-fixed.png
+/projects-overview.png
+/stats-improved.png

@@ -1,0 +1,23 @@
+{
+  "name": "aiqa",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "aiqa": "src/cli.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "engines": {
+    "bun": ">=1.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/bun": "^1.3.14",
+    "eslint": "^10.7.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.64.0"
+  }
+}
